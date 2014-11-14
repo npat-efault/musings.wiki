@@ -7,13 +7,13 @@ a producer. Let's say that each packet looks like this: ::
        data []byte
   }
 
-Field 'sel' caries a selector value that can range from 0 to N-1. Then
-you have N consumers, each waiting to process packets with a maching
-selector. That is, consumer 0 is waiting to process packets with
-selector == 0, consumer 1 packets with selector == 1, and so on. You
-want to *demultiplex* the stream of packets and send each to its
-appropriate consumer. It is an error to send a packet with selector ==
-m to a consumer other than the m'th one (counting from 0).
+Field ``sel`` caries a selector value that can range from 0 to
+N-1. Then you have N consumers, each waiting to process packets with a
+maching selector. That is, consumer 0 is waiting to process packets
+with selector == 0, consumer 1 packets with selector == 1, and so
+on. You want to *demultiplex* the stream of packets and send each to
+its appropriate consumer. It is an error to send a packet with
+selector == m to a consumer other than the m'th one (counting from 0).
 
 Schematically the system can be depicted like this: ::
 
@@ -25,11 +25,12 @@ Schematically the system can be depicted like this: ::
                        |     |---------->| CN |
                        +-----+           +----+
 
-Let's see how we could code this in Go(lang). 
+Let's see how we could code something like this in Go(lang). 
 
 First let's write a simple test producer. Once every tick (user
-supplied period) our test producer emits a packet with a random sel
-field (in range[0..N)) on a channel. The code looks like this. ::
+supplied period) our test producer emits a packet with a random
+``sel`` field (in range[0..N)) on a channel. The code looks like
+this. ::
 
   type Packet struct {
           sel int
@@ -38,8 +39,8 @@ field (in range[0..N)) on a channel. The code looks like this. ::
 
 We have replaced the ``data`` field of the packet with a simple
 integer id that makes it easier to trace the packets in the program's
-printouts. The payload of each packet is, anyway, immaterial to our
-problem. Folows a type for the producer, and a New function that
+printouts (the payload of the packets is, anyway, immaterial to our
+problem). Folows a type for the producer, and a New function that
 intializes things, starts the respective goroutine, and returns the
 newly created producer. ::
 
@@ -62,16 +63,16 @@ newly created producer. ::
 
 The producer's output channel has a configurable buffer (we'll set it
 to zero for our tests since it makes the flow of packets a bit easier
-to follow---regardless, everything works corectly irrespective of the
-buffer size). Observe that we use a *quit* channel to signal the
-producer that it's time to quit. This is accomplished by calling the
-Quit method. ::
+to follow---regardless, everything should work corectly irrespective
+of the buffer size). Observe that we use a ``quit`` channel to signal
+the producer that it's time to quit. This is accomplished by calling
+the ``Quit()`` method. ::
 
   func (p *Producer) Stop() {
       p.quit <- struct{}{}
   }
 
-What remains is the *run* method which executes in the producer
+What remains is the ``run()`` method which executes in the producer
 goroutine and contains the trivial packet generation and emission
 logic. It basically goes like this: We wait for a tick. When the tick
 arrives we produce a packet and then wait for the packet to be sent on
@@ -210,11 +211,12 @@ output like this: ::
   P : 005/3
 
 With the consumer and producer in place, let's focus our attention to
-the demultiplex; the block that decides which packet should be routed
-to which consumer based on the packet's selector. Obviously, our
-demultiplexer should receive input packets from a channel (connected
-to the producer) and send output packets to N channels, each connected
-to the respective consmer. Out Demux1 type could look like this: ::
+the demultiplexer: the block that decides which packet should be
+routed to which consumer based on the packet's selector. Obviously,
+our demultiplexer should receive input packets from a channel
+(connected to the producer) and send output packets to N channels,
+each connected to the respective consmer. Out ``Demux1`` type could
+look like this: ::
 
   type Demux1 struct {
       Out  []chan Packet
@@ -223,8 +225,8 @@ to the respective consmer. Out Demux1 type could look like this: ::
   }
 
 Field ``in`` is the input channel connected to the producer and
-``Out`` is a slice of N output channels. A new Demux1 is created like
-this: ::
+``Out`` is a slice of N output channels. A new ``Demux1`` is created
+like this: ::
 
   func NewDemux1(n int, in <-chan Packet) *Demux1 {
       d := &Demux1{in: in}
@@ -238,14 +240,14 @@ this: ::
   }
 
 The demultiplexing logic is in the ``run()`` method which executes in
-the Demux1 goroutine: We wait for a packet on channel ``d.in``. Once
-the packet is received we first do a sanity check to see if its
-selector is within valid range (i.e. if it matches one of our output
-channels). If not, we just drop the packet and go back waiting for the
-next one. If the packet is ok, we select the appropriate output
-channel based on ``pck.sel``, send the packet to it, and wait for the
-packet to be sent. Once the packet has been sent we go back waiting
-for the next packet. ::
+the demultiplexer goroutine: We wait for a packet on channel
+``d.in``. Once the packet is received we first do a sanity check to
+see if its selector is within valid range (i.e. if it matches one of
+our output channels). If not, we just drop the packet and go back
+waiting for the next one. If the packet is ok, we select the
+appropriate output channel based on ``pck.sel``, send the packet to
+it, and wait for the packet to be sent. Once the packet has been sent
+we go back waiting for the next packet. ::
   
   func (d *Demux1) run() {
       var in <-chan Packet
