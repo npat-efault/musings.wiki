@@ -44,20 +44,20 @@ intializes things, starts the respective goroutine, and returns the
 newly created producer. ::
 
   type Producer struct {
-          Out    chan Packet
-          n      int
-          id     int
-          ticker *time.Ticker
-          quit   chan struct{}
+      Out    chan Packet
+      n      int
+      id     int
+      ticker *time.Ticker
+      quit   chan struct{}
   }
 
   func NewProducer(n int, every time.Duration, buffer int) *Producer {
-          p := &Producer{n: n, id: 0}
-          p.Out = make(chan Packet, buffer)
-          p.ticker = time.NewTicker(every)
-          p.quit = make(chan struct{})
-          go p.run()
-          return p
+      p := &Producer{n: n, id: 0}
+      p.Out = make(chan Packet, buffer)
+      p.ticker = time.NewTicker(every)
+      p.quit = make(chan struct{})
+      go p.run()
+      return p
   }
 
 The producer's output channel has a configurable buffer (we'll set it
@@ -68,7 +68,7 @@ producer that it's time to quit. This is accomplished by calling the
 Quit method. ::
 
   func (p *Producer) Stop() {
-          p.quit <- struct{}{}
+      p.quit <- struct{}{}
   }
 
 What remains is the *run* method which executes in the producer
@@ -88,29 +88,32 @@ case-clauses with sends or receives on ``nil`` channels are never
 selected. ::
 
   func (p *Producer) run() {
-          var tick <-chan time.Time
-          var out chan<- Packet
-          var pck Packet
-
-          tick, out = p.ticker.C, nil
-          for {
-                  select {
-                  case <-tick:
-                          pck = Packet{sel: rand.Intn(p.n), id: p.id}
-                          p.id++
-                          // emit packet
-                          tick, out = nil, p.Out
-                          fmt.Printf("P : %03d/%d\n", pck.id, pck.sel)
-                  case out <- pck:
-                          // wait next tick
-                          tick, out = p.ticker.C, nil
-                  case <-p.quit:
-                          p.ticker.Stop()
-			  fmt.Println("Stopped Producer.")
-                          return
-                  }
+      var tick <-chan time.Time
+      var out chan<- Packet
+      var pck Packet
+  
+      tick = p.ticker.C
+      out = nil
+      for {
+          select {
+          case <-tick:
+              pck = Packet{sel: rand.Intn(p.n), id: p.id}
+              p.id++
+              // emit packet
+              out = p.Out
+              tick = nil
+              fmt.Printf("P : %03d/%d\n", pck.id, pck.sel)
+          case out <- pck:
+              // wait next tick
+              out = nil
+              tick = p.ticker.C
+          case <-p.quit:
+              p.ticker.Stop()
+              return
           }
+      }
   }
+
 
 With the producer in place we need a similar consumer. Our consumer is
 keyed with a specific selector value, indicating what packets it
@@ -120,22 +123,24 @@ consumer type, the New function that creates and returns a consumer
 stops the consumer. ::
 
   type Consumer1 struct {
-          sel   int
-          in    <-chan Packet
-          delay time.Duration
-          quit  chan struct{}
+      sel   int
+      in    <-chan Packet
+      delay time.Duration
+      quit  chan struct{}
   }
 
-  func NewConsumer1(sel int, in <-chan Packet, delay time.Duration) *Consumer1 {
-          c := &Consumer1{sel: sel, in: in, delay: delay}
-          c.quit = make(chan struct{})
-          go c.run()
-          return c
+  func NewConsumer1(sel int, in <-chan Packet, 
+      delay time.Duration) *Consumer1 {
+
+      c := &Consumer1{sel: sel, in: in, delay: delay}
+      c.quit = make(chan struct{})
+      go c.run()
+      return c
   }
 
 
   func (c *Consumer1) Stop() {
-          c.quit <- struct{}{}
+      c.quit <- struct{}{}
   }
 
 
@@ -148,43 +153,41 @@ back waiting for the next packet. Again, as for the producer, monitor
 the ``quit`` channel at all times. ::
 
   func (c *Consumer1) run() {
-          var in <-chan Packet
-          var tx <-chan time.Time
+      var in <-chan Packet
+      var tx <-chan time.Time
   
-          // Initially, wait for packet.
-          in, tx = c.in, nil
-          for {
-                  select {
-                  case pck := <-in:
-                        if pck.sel != c.sel {
-                                fmt.Printf("C%d: %03d/%d: Bad selector!\n",
-                                        c.sel, pck.id, pck.sel)
-                        } else {
-                                fmt.Printf("C%d: %03d/%d\n",
-                                        c.sel, pck.id, pck.sel)
-                                // Delay for "processing packet".
-                                in, tx = nil, time.After(c.delay)
-                        }
-                  case <-tx:
-                          // Get next packet.
-                          in, tx = c.in, nil
-                  case <-c.quit:
-                          fmt.Printf("Stopped Consumer1:%d\n", c.sel)
-                          return
-                  }
+      in = c.in
+      for {
+          select {
+          case pck := <-in:
+              if pck.sel != c.sel {
+                  fmt.Printf("C%d: %03d/%d: Bad selector!\n",
+                      c.sel, pck.id, pck.sel)
+              } else {
+                  fmt.Printf("C%d: %03d/%d\n",
+                      c.sel, pck.id, pck.sel)
+                  // Delay for "processing packet".
+                  in, tx = nil, time.After(c.delay)
+              }
+          case <-tx:
+              // Get next packet,
+              in, tx = c.in, nil
+          case <-c.quit:
+              return
           }
+      }
   }
 
 We can now connect the producer directly to the consumer to see if
 everything works. We can do it like this: ::
 
-        p := NewProducer(5, 1*time.Second, 0)
-        c := NewConsumer1(1, p.Out, 2*time.Second)
+    p := NewProducer(5, 1*time.Second, 0)
+    c := NewConsumer1(1, p.Out, 2*time.Second)
 
-	// Let the system run for 30 seconds
-        _ = <-time.After(30 * time.Second)
-        p.Stop()
-        c.Stop()
+    // Let the system run for 30 seconds
+    _ = <-time.After(30 * time.Second)
+    p.Stop()
+    c.Stop()
 
 The producer produces packets with 5 possible selector values, so our
 consumer will reject most of them (all but those with ``sel == 1``,
@@ -214,9 +217,9 @@ to the producer) and send output packets to N channels, each connected
 to the respective consmer. Out Demux1 type could look like this: ::
 
   type Demux1 struct {
-          Out  []chan Packet
-          in   <-chan Packet
-          quit chan struct{}
+      Out  []chan Packet
+      in   <-chan Packet
+      quit chan struct{}
   }
 
 Field ``in`` is the input channel connected to the producer and
@@ -224,14 +227,14 @@ Field ``in`` is the input channel connected to the producer and
 this: ::
 
   func NewDemux1(n int, in <-chan Packet) *Demux1 {
-          d := &Demux1{in: in}
-          d.Out = make([]chan Packet, n)
-          for i := 0; i < n; i++ {
-                  d.Out[i] = make(chan Packet)
-          }
-          d.quit = make(chan struct{})
-          go d.run()
-          return d
+      d := &Demux1{in: in}
+      d.Out = make([]chan Packet, n)
+      for i := 0; i < n; i++ {
+          d.Out[i] = make(chan Packet)
+      }
+      d.quit = make(chan struct{})
+      go d.run()
+      return d
   }
 
 The demultiplexing logic is in the ``run()`` method which executes in
@@ -243,33 +246,33 @@ next one. If the packet is ok, we select the appropriate output
 channel based on ``pck.sel``, send the packet to it, and wait for the
 packet to be sent. Once the packet has been sent we go back waiting
 for the next packet. ::
-
-  func (d *Demux1) run() {
-          var in <-chan Packet
-          var out chan<- Packet
-          var pck Packet
   
-          in = d.in
-          for {
-                  select {
-                  case pck = <-in:
-                          if pck.sel < 0 || pck.sel >= len(d.Out) {
-                                  // Drop packet.
-                                  fmt.Printf("D : %03d/%d: Bad selector!\n",
-                                          pck.id, pck.sel)
-                                  break
-                          }
-                          // Emit packet.
-                          in, out = nil, d.Out[pck.sel]
-                          fmt.Printf("D : %03d/%d: --> O%d\n",
-                                  pck.id, pck.sel, pck.sel)
-                  case out <- pck:
-                          // Wait for next packet.
-                          in, out = d.in, nil
-                  case <-d.quit:
-                          return
-                  }
+  func (d *Demux1) run() {
+      var in <-chan Packet
+      var out chan<- Packet
+      var pck Packet
+  
+      in = d.in
+      for {
+          select {
+          case pck = <-in:
+              if pck.sel < 0 || pck.sel >= len(d.Out) {
+                  // Drop packet.
+                  fmt.Printf("D : %03d/%d: Bad selector!\n",
+                      pck.id, pck.sel)
+                  break
+              }
+              // Emit packet.
+              in, out = nil, d.Out[pck.sel]
+              fmt.Printf("D : %03d/%d: --> O%d\n",
+                  pck.id, pck.sel, pck.sel)
+          case out <- pck:
+              // Wait for next packet.
+              in, out = d.in, nil
+          case <-d.quit:
+              return
           }
+      }
   }
 
 There's still a problem with our Demux1 implementation: A slow
@@ -307,11 +310,11 @@ able to fend against any burst of N packets, we must add a buffer of N
 packets to each Demux1 output channel. Like this: ::
 
   func NewDemux1(n int, in <-chan Packet, buffer int) *Demux1 {
-          ...
-          for i := 0; i < n; i++ {
-                  d.Out[i] = make(chan Packet, buffer)
-          }
-          ...
+      ...
+      for i := 0; i < n; i++ {
+          d.Out[i] = make(chan Packet, buffer)
+      }
+      ...
 
 Everything else remains the same.
 
