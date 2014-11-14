@@ -1,0 +1,1 @@
+All [musings](https://github.com/npat-efault/musings/wiki)
