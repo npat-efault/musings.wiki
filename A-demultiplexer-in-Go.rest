@@ -483,14 +483,14 @@ the queue containing the packets: ::
   | sel=0  | sel=1 | sel=0 | sel=1 | sel=1 |
   +--------+-------+-------+-------+-------+
 
-If we know that consumer 1 i busy, and consumer 0 is idle, we must be
+If we know that consumer 1 is busy, and consumer 0 is idle, we must be
 able to pull-out packet P3, even though P1 and P2 are in front of it
 in the queue. A behavior like this cannot be direcly supported by the
 built-in channel buffers, so we have to implement our own buffering
-scheme. So we choose to implement our queue with a slice of packets,
-and use linear search to locate the first available packet for a
-specific consumer (this is certainly *not* the most efficient
-approach, but it is the easiest to implement and demonstrate)::
+scheme. We choose to implement our queue with a slice of packets, and
+use linear search to locate the first available packet for a specific
+consumer (this is certainly *not* the most efficient approach, but it
+is the easiest to implement and demonstrate)::
 
   // queue is a queue of packets used internally by Demux2.
   type queue []Packet
@@ -511,9 +511,9 @@ approach, but it is the easiest to implement and demonstrate)::
       *q = append(*q, p)
   }
   
-  // Get dequeues and returns the first packet with selector equal to
-  // "sel". Returns ok == false if no such packet exists in the queue,
-  // ok == true otherwise.
+  // Get dequeues and returns the first packet with selector equal 
+  // to "sel". Returns ok == false if no such packet exists in 
+  // the queue, ok == true otherwise.
   func (q *queue) Get(sel int) (p Packet, ok bool) {
       q0 := *q
       for i, p := range q0 {
@@ -529,10 +529,10 @@ approach, but it is the easiest to implement and demonstrate)::
   }
 
 In addition to our custom queue, we also need a way to know when each
-one of our consumers becomes available (idle, ready to accept the next
-packet) so we can act accordingly. To do this we make our consumers
+of our consumers becomes available (idle, ready to accept the next
+packet) so we can act accordingly. For this we make our consumers
 report their avaiability by writing their keyed selector to a special
-``Avail`` channel that is read by the demultiplexer. Out modified
+``Avail`` channel, that is read by the demultiplexer. Out modified
 consumers look like this: ::
 
   type Consumer2 struct {
@@ -620,29 +620,31 @@ from the consumers. Our new demultiplexer becomes like this: ::
 We have added the following: The ``Avail`` channel, used by the
 consumers to report their availability, the ``avf`` flags, one per
 consumer, used by the multiplexer logic to keep track of which
-consumers are available, the ``nbusy`` field, which tracks the number
-of busy (not-available) consumers, and naturally, our custom
-queue. 
+consumers are available, the ``nbusy`` counter, which tracks the
+number of busy (not-available) consumers, and naturally, our custom
+queue.
 
 The demultiplexer packet reception and forwarding logic now becomes
 considerably more complex. Under normal operation we wait on two input
 channels: on ``d.in`` for input packets, and on ``d.Avail`` for
-consumer-availability reports. If a packet is received on ``c.in``,
+consumer-availability reports. If a packet is received on ``d.in``,
 then we check the respective ``c.avf`` flag. If it indicates that the
 consumer is available, we send the packet to it, mark the consumer as
-unavailable (`` c.avf[consumer] = false``) and increment the
+unavailable (``c.avf[consumer] = false``) and increment the
 ``c.nbusy`` counter. If the ``c.avf`` flag indicates that the consumer
 is busy, we simply enqueue the packet. If an availability report
 arrives on ``c.Avail`` we search the queue for the first packet for
 this consumer. If such a packet is found, we send it to the
-consumer. If not, we mark the respective consumer as available (``
-c.avf[consumer] = true``) and decrement ``c.nbusy`` by one. To this
-add the logic required to gracefully terminate the demultiplexer: Once
-the ``c.in`` close is detected, we cannot immediatelly terminate the
+consumer. If not, we mark the respective consumer as available
+(``c.avf[consumer] = true``) and decrement ``c.nbusy``. To this add
+the logic required to gracefully terminate the demultiplexer: Once the
+``c.in`` close is detected, we cannot immediatelly terminate the
 demultiplexer operation. We must wait for our queue to empty and for
 all consumers to report their availability back before we exit
-(otherwise consumers may beadlock waiting the report their
-availability to a multiplexer that has already exited). ::
+(otherwise consumers may deadlock waiting the report their
+availability to a multiplexer that has already exited). We use the
+``c.nbusy`` counter to quickly decide if all consumers have
+reported-back available. ::
   
   // run runs as the demultiplexer goroutine.
   func (d *Demux2) run() {
