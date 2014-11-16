@@ -80,11 +80,11 @@ the tick arrives we produce a packet and enable the "send to output
 channel" select clause, to send the packet. Once the packet is sent,
 we disable the send clause; it will be re-enabled when the next packet
 is produced. The send clause is enabled and disabled by setting the
-channel-typed local variable "out" to either ``p.Out``, or ``nil``,
-respectivelly (sends and receives to or from ``nil`` channels, are
+channel-typed local variable ``out`` to either ``p.Out``, or ``nil``,
+respectivelly (sends and receives to or from ``nil`` channels are
 never selected---this is a common idiom for enabling / disabling
 select clauses). If a new tick arrives before the packet is sent, the
-packet is replaced by the new one. This way our producer drops packets
+packet is replaced by the new one. This way the producer drops packets
 if pushed back by the consumer (if the consumer cannot keep up). We
 also constantly monitor the ``p.quit`` channel for termination
 requests. ::
@@ -118,7 +118,7 @@ requests. ::
 With the producer in place we need a similar consumer. Our consumer is
 keyed with a specific selector value, indicating what packets it
 should accept, and receives packets from an ``in`` channel. Instead of
-consuming packets instantly it simulates a packet processing delay ::
+consuming packets instantly it simulates a packet processing delay. ::
 
   type Consumer1 struct {
       sel   int
@@ -147,7 +147,7 @@ next. If the packet matches, delay a specified amount of time (to
 simulate the packet procesing delay) and then (after the delay) go
 back waiting for the next packet. Stop when the input channel is
 closed. After stopping, send the number of packets received on the
-``end`` channel ::
+``end`` channel. ::
 
   func (c *Consumer1) run() {
       var npck int
@@ -200,9 +200,8 @@ With our simple consumer and producer in place, let's focus on the
 demultiplexer: the block that decides which packet should be routed to
 which consumer based on the packet's selector. Obviously, our
 demultiplexer should receive input packets from a channel (connected
-to the producer) and send output packets to N channels, each connected
-to the respective consmer. Our ``Demux1`` type could look like this:
-::
+to the producer) and forward them to N channels, each connected to the
+respective consmer. Our ``Demux1`` type could look like this: ::
 
   type Demux1 struct {
       Out []chan Packet // Output channels
@@ -236,7 +235,7 @@ to it. Once the packet has been sent we go back waiting for the next
 packet. We stop when the input channel is closed. After stopping, we
 close our output channels (to notify the consumers that it's time for
 them to stop) and send the number of packets received on the ``end``
-channel ::
+channel. ::
 
   func (d *Demux1) run() {
       var npck int
@@ -461,7 +460,7 @@ buffers on the demultiplexer's outputs.
 
 *This demux implementation is perfectly adequate for most cases.*
 
-If we'd like, though, to pursue the problem a bit further we could
+If we like, though, to pursue the problem a bit further we could
 notice this: In order to handle *any* burst of N packets we have to
 allocate buffers of total capacity (measured in packets) equal to N *
 # of consumers (with this capacity we can also handle certain larger
@@ -477,7 +476,7 @@ we can keep a single buffer of packets to be dispached, and instead of
 always pulling the first packet out of this buffer we have to be able
 to pull the packet that is destined for an available (idle) consumer,
 even if in-front of it are packets for other (busy) consumers. Image
-the queue containing the packets:
+the queue containing the packets: ::
 
   +--------+-------+-------+-------+-------+
   |   P5   |   P4  |   P3  |   P2  |   P1  |--->
