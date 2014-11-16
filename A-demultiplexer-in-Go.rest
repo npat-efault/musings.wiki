@@ -63,7 +63,7 @@ producer. ::
 
 Observe that we use a ``quit`` channel to signal the producer that
 it's time to quit. This is accomplished by calling the ``Quit()``
-method.
+method. ::
   
   func (p *Producer1) Stop() int {
       r := make(chan int)
@@ -724,5 +724,4 @@ discussion.
 
 You can find the code discussed here at:
 
-  https://github.com/npat-efault/musings/demux-go
-
+  https://github.com/npat-efault/musings/tree/master/demux-go
