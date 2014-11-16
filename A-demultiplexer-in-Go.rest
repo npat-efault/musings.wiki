@@ -641,10 +641,10 @@ the logic required to gracefully terminate the demultiplexer: Once the
 ``c.in`` close is detected, we cannot immediatelly terminate the
 demultiplexer operation. We must wait for our queue to empty and for
 all consumers to report their availability back before we exit
-(otherwise consumers may deadlock waiting the report their
-availability to a multiplexer that has already exited). We use the
-``c.nbusy`` counter to quickly decide if all consumers have
-reported-back available. ::
+(otherwise consumers may deadlock waiting to report their availability
+to a multiplexer that has already exited). We use the ``c.nbusy``
+counter to quickly decide if all consumers have reported-back
+available. ::
   
   // run runs as the demultiplexer goroutine.
   func (d *Demux2) run() {
