@@ -1,6 +1,6 @@
 
-Imagine you have a stream of packets (requests, messages) emitted by
-a producer. Let's say that each packet looks like this: ::
+Imagine you have a stream of packets (requests, messages) emitted by a
+producer. Let's say that each packet looks like this: ::
 
   type packet {
        sel int
@@ -9,7 +9,7 @@ a producer. Let's say that each packet looks like this: ::
 
 Field ``sel`` caries a selector value that can range from 0 to
 N-1. Then you have N consumers, each waiting to process packets with a
-maching selector. That is, consumer 0 is waiting to process packets
+matching selector. That is, consumer 0 is waiting to process packets
 with selector == 0, consumer 1 packets with selector == 1, and so
 on. You want to *demultiplex* the stream of packets and send each to
 its appropriate consumer. It is an error to send a packet with
@@ -25,7 +25,7 @@ Schematically the system can be depicted like this: ::
                        |     |---------->| CN |
                        +-----+           +----+
 
-Let's see how we could code something like this in Go(lang). 
+Let's see how we could code something like this in Go(lang).
 
 First let's write a simple test producer. Once every tick (user
 supplied period) our test producer emits a packet with a random
@@ -39,8 +39,8 @@ this. ::
 
 We have replaced the ``data`` field of the packet with an integer id
 to make it easier to trace the packets in the program's printouts (the
-payload of the packet is, anyway, immaterial to our problem). Folows
-a type for the producer, and a New function that intializes things,
+payload of the packet is, anyway, immaterial to our problem). Follows
+a type for the producer, and a New function that initializes things,
 starts the respective goroutine, and returns the newly created
 producer. ::
 
@@ -81,13 +81,12 @@ channel" select clause, to send the packet. Once the packet is sent,
 we disable the send clause; it will be re-enabled when the next packet
 is produced. The send clause is enabled and disabled by setting the
 channel-typed local variable ``out`` to either ``p.Out``, or ``nil``,
-respectivelly (sends and receives to or from ``nil`` channels are
-never selected---this is a common idiom for enabling / disabling
-select clauses). If a new tick arrives before the packet is sent, the
-packet is replaced by the new one. This way the producer drops packets
-if pushed back by the consumer (if the consumer cannot keep up). We
-also constantly monitor the ``p.quit`` channel for termination
-requests. ::
+respectively (sends and receives to or from ``nil`` channels are never
+selected---this is a common idiom for enabling / disabling select
+clauses). If a new tick arrives before the packet is sent, the packet
+is replaced by the new one. This way the producer drops packets if
+pushed back by the consumer (if the consumer cannot keep up). We also
+constantly monitor the ``p.quit`` channel for termination requests. ::
 
   func (p *Producer1) run() {
       var out chan<- Packet
@@ -144,7 +143,7 @@ The logic that runs in the consumer goroutine is quite simple: Wait
 for a packet on channel ``in``. Once a packet is received, if it
 doesn't match our keyed selector, drop it and go back waiting for the
 next. If the packet matches, delay a specified amount of time (to
-simulate the packet procesing delay) and then (after the delay) go
+simulate the packet processing delay) and then (after the delay) go
 back waiting for the next packet. Stop when the input channel is
 closed. After stopping, send the number of packets received on the
 ``end`` channel. ::
@@ -180,8 +179,8 @@ everything works. We can do it like this: ::
 
 The producer produces packets with 5 possible selector values, so our
 consumer will reject most of them (all but those with ``sel == 0``,
-which is keyed to it). Running the program will produce an
-output like this: ::
+which is keyed to it). Running the program will produce an output like
+this: ::
   
   17:35:47.958626 P : 000/1
   17:35:47.958896 C0: 000/1: Bad selector!
@@ -195,13 +194,12 @@ output like this: ::
   17:35:55.958963 P : 008/0
   17:35:56.959350 C0: 008/0
 
-
 With our simple consumer and producer in place, let's focus on the
 demultiplexer: the block that decides which packet should be routed to
 which consumer based on the packet's selector. Obviously, our
 demultiplexer should receive input packets from a channel (connected
 to the producer) and forward them to N channels, each connected to the
-respective consmer. Our ``Demux1`` type could look like this: ::
+respective consumer. Our ``Demux1`` type could look like this: ::
 
   type Demux1 struct {
       Out []chan Packet // Output channels
@@ -307,8 +305,8 @@ The first packet (P1) is sent to consumer 1 (C1). Then we have to wait
 for C1 to process the packet and accept P2, before we can sent P3, P4,
 and P5 to the idle consumers C2, C3, and C4. Ideally, we would like
 to, somehow, be able to stash away P2, until C1 finishes processing
-P1, and go on dispaching packets P3, P4, and P5. Understand, though,
-that no matter what we do, it will always be possibile to block, if a
+P1, and go on dispatching packets P3, P4, and P5. Understand, though,
+that no matter what we do, it will always be possible to block, if a
 large-enough number of packets for a "slow" consumer arrive close
 together---since we cannot "stash away" an infinite number of
 packets. That is, if the long-term average arrival rate of packets for
@@ -316,11 +314,12 @@ a consumer is faster than the ability of the consumer to process the
 packets we will, inevitably, eventually block. What we *can* do is
 fend against *short-term* fluctuations in the arrival rate (or in the
 consumer's processing speed). We can do this by introducing a "buffer"
-(bounded in size) of packets waiting to be dispached or consumed. This
-way, if we select a buffer of N packets we will be able to say that we
-will not block as long as the average packet arival rate for any
-consumer is less than, or equal, to the consumer's capacity (packet
-processing rate), *and* there are no bursts larger than N packets.
+(bounded in size) of packets waiting to be dispatched or
+consumed. This way, if we select a buffer of N packets we will be able
+to say that we will not block as long as the average packet arrival
+rate for any consumer is less than, or equal, to the consumer's
+capacity (packet processing rate), *and* there are no bursts larger
+than N packets.
 
 The most straight-forward way to implement this is to introduce
 buffering to the output channels of our demultiplexer. In order to be
@@ -337,7 +336,7 @@ N packets to *each* demultiplexer output channel. Like this: ::
 Everything else remains the same.
 
 To better observe and experiment with the effects of adding output
-buffers to our demultiplexer, it would be usefull to have a producer
+buffers to our demultiplexer, it would be useful to have a producer
 that (apart from the configured constant rate) can also generate
 occasional bursts of packets. It is not very hard to modify our
 producer to do so. ::
@@ -366,11 +365,11 @@ producer to do so. ::
 
 We add two new parameters: ``bEvery`` and ``bSz``. The new producer
 will generate a burst of ``bSz`` packets after emitting ``bEvery``
-packets at normal rate. Durring these bursts, packets are emitted
-timed by the "fast" ticker ``ftick``. This ticker is enabled *only*
-durring bursts, and stopped afterwards (since it ticks fast it's,
-presumeably, costly to leave it running all the time). The packet
-generation / emission logic becomes like this: ::
+packets at normal rate. During these bursts, packets are emitted timed
+by the "fast" ticker ``ftick``. This ticker is enabled *only* during
+bursts, and stopped afterwards (since it ticks fast it's, presumably,
+costly to leave it running all the time). The packet generation /
+emission logic becomes like this: ::
 
   func (p *Producer2) run() {
       var tick <-chan time.Time
@@ -453,7 +452,7 @@ following (focusing on the first burst)::
   18:13:38.299793 D : 020/1: --> O1 (5)
   18:13:38.301335 C0: 010/0
 
-Observe how the buffers start filling-up durring the burst until they
+Observe how the buffers start filling-up during the burst until they
 hold 4 packets for consumer 0 and 5 packets for consumer 1. This input
 stream would have, obviously, led to lost (dropped) packets without
 buffers on the demultiplexer's outputs.
@@ -466,17 +465,17 @@ allocate buffers of total capacity (measured in packets) equal to N *
 # of consumers (with this capacity we can also handle certain larger
 burst). Ideally, we would like to be able to handle any burst of N
 packets with a total buffer capacity of no more than N. If we reduce
-each output channel's buffer capacity to N / # of consumers (reducung
+each output channel's buffer capacity to N / # of consumers (reducing
 the total capacity to N), then we could still handle bursts of N
 packets, but no longer *all* bursts of N packets (e.g. we could no
 longer handle a burst of N packets for a single consumer). In order to
 achieve the desired effect we have to modify our demultiplexer
 implementation considerably: Instead of keeping per-consumer buffers
-we can keep a single buffer of packets to be dispached, and instead of
-always pulling the first packet out of this buffer we have to be able
-to pull the packet that is destined for an available (idle) consumer,
-even if in-front of it are packets for other (busy) consumers. Image
-the queue containing the packets: ::
+we can keep a single buffer of packets to be dispatched, and instead
+of always pulling the first packet out of this buffer we have to be
+able to pull the packet that is destined for an available (idle)
+consumer, even if in-front of it are packets for other (busy)
+consumers. Image the queue containing the packets: ::
 
   +--------+-------+-------+-------+-------+
   |   P5   |   P4  |   P3  |   P2  |   P1  |--->
@@ -485,7 +484,7 @@ the queue containing the packets: ::
 
 If we know that consumer 1 is busy, and consumer 0 is idle, we must be
 able to pull-out packet P3, even though P1 and P2 are in front of it
-in the queue. A behavior like this cannot be direcly supported by the
+in the queue. A behavior like this cannot be directly supported by the
 built-in channel buffers, so we have to implement our own buffering
 scheme. We choose to implement our queue with a slice of packets, and
 use linear search to locate the first available packet for a specific
@@ -531,7 +530,7 @@ is the easiest to implement and demonstrate)::
 In addition to our custom queue, we also need a way to know when each
 of our consumers becomes available (idle, ready to accept the next
 packet) so we can act accordingly. For this we make our consumers
-report their avaiability by writing their keyed selector to a special
+report their availability by writing their keyed selector to a special
 ``Avail`` channel, that is read by the demultiplexer. Out modified
 consumers look like this: ::
 
@@ -582,7 +581,7 @@ for the consumers now looks like this: ::
   }
 
 It is almost the same as for ``Consumer1``, with addition of reporting
-the consumer's availability by writting its selector (``c.sel`` field)
+the consumer's availability by writing its selector (``c.sel`` field)
 to the ``c.avail`` channel, after finishing processing every packet.
 
 With this in place, we can write our new demultiplexer logic which
@@ -592,7 +591,7 @@ from the consumers. Our new demultiplexer becomes like this: ::
   type Demux2 struct {
       Out   []chan Packet // Output channels (per consumer).
       Avail chan int      // Avail. reports (from consumers).
-      avf   []bool        // Avail. flags (per conumer).
+      avf   []bool        // Avail. flags (per consumer).
       nbusy int           // # of busy consumers.
       pq    *queue        // Packet queue.
       in    <-chan Packet // Input channel (from producer).
@@ -638,7 +637,7 @@ this consumer. If such a packet is found, we send it to the
 consumer. If not, we mark the respective consumer as available
 (``c.avf[consumer] = true``) and decrement ``c.nbusy``. To this add
 the logic required to gracefully terminate the demultiplexer: Once the
-``c.in`` close is detected, we cannot immediatelly terminate the
+``c.in`` close is detected, we cannot immediately terminate the
 demultiplexer operation. We must wait for our queue to empty and for
 all consumers to report their availability back before we exit
 (otherwise consumers may deadlock waiting to report their availability
@@ -716,13 +715,21 @@ available. ::
       close(d.end)
   }
 
+Final remark: As an optimization, in order to reduce the scheduling
+switches between the demultiplexer and the consumer goroutines, we
+could add buffering to the ``d.Avail`` channel (ideally equal to the
+number of consumers), and possibly also add a small buffer (perhaps
+1-deep) to each of the ``d.Out`` channels. Obviously these buffers, if
+we decide to add them, are *not* required for correct operation.
+
 Is it worth all this added complexity, just to avoid wasting some
-buffer space?  Most likely it isn't. In most cases, the simple,
+buffer space?  Most likely it isn't. *In most cases, the simple,
 buffer-per-output-channel demux implementation is certainly
-preferable. But as an exercise and an example in concurency and
+preferable*. But as an exercise and an example in concurrency and
 synchronization it's quite interesting, so, I believe, it's worth the
 discussion.
 
 You can find the code discussed here at:
 
   https://github.com/npat-efault/musings/tree/master/demux-go
+
