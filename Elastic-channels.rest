@@ -399,10 +399,8 @@ things over when we do so, unavoidably, we will run slower than the
 fixed-buffer channels) but perhaps we can still do a bit more... 
 
 .. figure:: images/elchan-pprof_elasticRun1.png
-   :scale: 90%
-   
-   profiler output
-
+   :scale: 95%
+   :alt: Profiler output, unoptimized.
 
 We know that,
 in general, "select" is a costly operation compared to a plain channel
