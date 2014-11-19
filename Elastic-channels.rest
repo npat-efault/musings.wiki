@@ -396,7 +396,12 @@ That is, our elastic channels seem to be approximatelly 4x slower than
 an unbuffered channel and about 7x - 9x slower than a buffered one. We
 can't do much to improve things (after all we allocate memory, we copy
 things over when we do so, unavoidably, we will run slower than the
-fixed-buffer channels) but we can still do a bit more... We know that,
+fixed-buffer channels) but perhaps we can still do a bit more... 
+
+.. image:: images/elchan-pprof_elasticRun1.png
+
+
+We know that,
 in general, "select" is a costly operation compared to a plain channel
 sends or receives, and our goroutine does a lot of them (so it will
 certainly be slower than a benchmark that does no selects
