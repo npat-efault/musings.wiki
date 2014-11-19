@@ -398,7 +398,10 @@ can't do much to improve things (after all we allocate memory, we copy
 things over when we do so, unavoidably, we will run slower than the
 fixed-buffer channels) but perhaps we can still do a bit more... 
 
-.. image:: images/elchan-pprof_elasticRun1.png
+.. figure:: images/elchan-pprof_elasticRun1.png
+   :scale: 90%
+   
+   profiler output
 
 
 We know that,
