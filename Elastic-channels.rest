@@ -533,5 +533,4 @@ channel usage pattern these may have considerable effect, or not.
 You can find the complete code for the elastic channels, the tests,
 and the benchmarks here:
 
-  https://github.com/npat-efault/musings/elastic
-
+  https://github.com/npat-efault/musings/tree/master/elastic
