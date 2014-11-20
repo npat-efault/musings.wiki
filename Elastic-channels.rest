@@ -7,7 +7,7 @@ a read is issued on the same channel, and vice-versa) and *buffered
 channels* that can be used to exchange data asynchronously (they work
 like concurency-safe queues or mailboxes).
 
-Go's buffered channels have fixed buffers, the size of which is
+Go's buffered channels have fixed buffers the size of which is
 specified at channel-creation time. While this is adequate for most
 uses, there are cases where channels with growable (virtually
 unlimited) buffers would be convenient. Fortunatelly, we can simulate
@@ -160,7 +160,7 @@ this decision, and assume that, whatever its implementation is, our
 queue will prodive the following methods: ::
 
      // Returns a new queue
-     func New() *QT 
+     func newQT() *QT 
      // Check if queue empty
      func (q *QT) Empty() bool
      // Enqueue element
@@ -178,7 +178,7 @@ implementation, which goes like this: ::
       var vi, vo T
       var ok bool
   
-      q := newCQT(1, 0x40000000)
+      q := newQT()
       in, out = cin, nil
       for {
           select {
@@ -422,7 +422,7 @@ of our program's execution time:
 .. figure:: images/elchan-pprof_cQT.png
    :alt: CPU profiler graph, cQT operations.
 
-(Right-click, "open image in new tab" for a bigger picture).
+(Right-click, "Open image in new tab" for a bigger picture).
 
 We know that, in general, "select" is a costly operation compared to
 plain channel sends or receives, and our goroutine does a lot of them
@@ -444,7 +444,7 @@ becomes: ::
       var vi, vo T
       var ok bool
   
-      q := newCQT(1, 0x40000000)
+      q := newQT()
       in, out = cin, nil
       for {
           select {
@@ -495,7 +495,7 @@ becomes: ::
 The ``maxReceive`` test is put to make sure that in, the very
 unlikely, case a fast writer constantly writes to our ``cin`` channel,
 we will still, eventually, get the chance to send some output. With
-this optimization in place the benchmark results are quite different:
+this optimization in place the benchmark results improve considerably:
 ::
 
   BenchmarkFixedNoBuf  5000000    403 ns/op
