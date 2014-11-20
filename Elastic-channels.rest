@@ -423,7 +423,7 @@ of our program's execution time:
    :alt: CPU profiler graph, cQT operations.
 
 (Right-click, "open image in new tab" for a bigger picture, or you can
-see the `complete CPU profiler graph <images/elchan-pprof.svg>` of our
+see the `complete CPU profiler graph <images/elchan-pprof.svg>`_ of our
 program).
 
 We know that, in general, "select" is a costly operation compared to
