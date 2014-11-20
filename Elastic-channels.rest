@@ -1,17 +1,17 @@
 
-Channels are one of the basic concurency primitives provided by
+Channels are one of the basic concurrency primitives provided by
 Go(lang) for goroutine communication and synchronization. Two types of
 channels are supported by the language: *Unbuffered channels* for
 synchronous operations (a write on an unbuffered channel blocks until
 a read is issued on the same channel, and vice-versa) and *buffered
 channels* that can be used to exchange data asynchronously (they work
-like concurency-safe queues or mailboxes).
+like concurrency-safe queues or mailboxes).
 
 Go's buffered channels have fixed buffers the size of which is
 specified at channel-creation time. While this is adequate for most
 uses, there are cases where channels with growable (virtually
-unlimited) buffers would be convenient. Fortunatelly, we can simulate
-such *elastic channels* by uing pairs of "normal" channels connected
+unlimited) buffers would be convenient. Fortunately, we can simulate
+such *elastic channels* by using pairs of "normal" channels connected
 by goroutines that do the buffer management. Something like this: ::
 
          
@@ -50,9 +50,9 @@ element-type T: ::
   }
 
 Since Go has no generic types, the element-type for the channel must
-be paramettrized manually (or using some custom gode-ceneration
-method). Alternativelly, we could define an elastic channel of type
-``interface{}`` wich can work for all value types (if we don't care
+be parametrized manually (or using some custom code-generation
+method). Alternatively, we could define an elastic channel of type
+``interface{}`` which can work for all value types (if we don't care
 about boxing and unboxing overheads): ::
 
   type Elastic struct {
@@ -65,13 +65,15 @@ this discussion. The user could use such channels (interface{} or
 type-specific) like this: ::
 
   c := NewElasticT()
+  // Producers sends data on channel
   go Producer(c.S)
+  // Consumer receives data from channel
   go Consumer(c.R)
 
 When a new elastic channel is created, the two channels (``cin`` and
 ``cout``) are made, and the respective goroutine is started. The
 goroutine is given the receive-end of ``cin`` and the send-end of
-``cout``, while to the user the oposite ends are returned: the
+``cout``, while to the user the opposite ends are returned: the
 send-end of ``cin`` (as ``c.S``) and the receive end of ``cout`` (as
 ``c.R``). It could look like this: ::
   
@@ -89,11 +91,11 @@ send-end of ``cin`` (as ``c.S``) and the receive end of ``cout`` (as
   }
 
 To improve performance we have added a small fixed buffer to each of
-`cin`` and ``cout`` (sized for ``sendBuffer``, and ``receiveBuffer``
-items, respectively). This is by no means necessary; and our approach
-works even with unbuffered channels. What remains is the goroutine
+``cin`` and ``cout`` (sized for ``sendBuffer``, and ``receiveBuffer``
+items, respectively). This is by no means necessary; our approach
+also works with unbuffered channels. What remains is the goroutine
 that "sits between" ``cin`` and ``cout`` and does the buffering. The
-general idea looks like this (in pseudocode): ::
+general idea looks like this (in pseudo-code): ::
 
   out = nil
   for {
@@ -101,7 +103,7 @@ general idea looks like this (in pseudocode): ::
       case vi := <- cin:
           if out == nil
               vo = vi
-			  out = cout
+              out = cout
           else
               q_push(vin)
       case out <- vo:
@@ -157,7 +159,7 @@ need some form of dynamic FIFO queue which grows and shrinks as we add
 or remove elements to or from it. A doubly linked list, for example,
 would look ideal, or a ring-buffer. But for the moment, let's forgo
 this decision, and assume that, whatever its implementation is, our
-queue will prodive the following methods: ::
+queue will provide the following methods: ::
 
      // Returns a new queue
      func newQT() *QT 
@@ -210,19 +212,19 @@ implementation, which goes like this: ::
       }
   }
   
-The only diversion from our pseudocode model is the addition of some
+The only diversion from our pseudo-code model is the addition of some
 logic to properly handle the goroutine's termination condition
 (i.e. what happens when our input channel is closed).
 
 **About the queue:** While a linked list looks ideal (O1 insertions
-and deletions, ability to grow and shrink arbitarily, etc.), in
-reality it will rearely outperform an array / slice based
+and deletions, ability to grow and shrink arbitrarily, etc.), in
+reality it will rarely outperform an array / slice based
 implementation even if the later shifts (copies) the elements back and
-forth for insertions and delitions. In almost all cases the list
-implementation will underperform dramatically due to its inherently
-bad locality of memory references. You don't have to take my word for
+forth for insertions and deletions. In almost all cases the list
+implementation will under-perform dramatically due to its inherently
+bad locality of memory accesses. You don't have to take my word for
 it; you can `listen to Bjarne
-<https://www.youtube.com/watch?v=YQs6IC-vgmo>`_ istead. In order to
+<https://www.youtube.com/watch?v=YQs6IC-vgmo>`_ instead. In order to
 implement queue operations with a slice the most straightforward
 approach is like this: ::
 
@@ -241,14 +243,15 @@ For pops (we remove elements from the front): ::
   q = q[:len(q)-1]
   return el
 
-But is this the best we chan do? It isn't. We can insead treat the
-slice as a cirqular buffer which allows us to do pushes and pops
+But is this the best we chan do? It isn't. We can instead treat the
+slice as a circular buffer which allows us to do pushes and pops
 *without* having to copy elements back and forth. A circular buffer is
 a pre-allocated slice with two pointers (indexes) *s* and *e*
 indicating where the beginning and where the end of our queue are
-(respectivelly). After, say, four pushes our circular queue (of size
+(respectively). After, say, four pushes our circular queue (of size
 eight) will look like this: ::
 
+    0  1  2  3  4  5  6  7
    +--+--+--+--+--+--+--+--+
    |  |  |  |  |  |  |  |  |
    +--+--+--+--+--+--+--+--+
@@ -260,10 +263,11 @@ In order to push an element we simply add the element where *e* points
 and increment *e*, *modulo the size of the slice*. In order to pop an
 element we simply increment *s*, again modulo the size of the
 slice. When our slice is full, we allocate a larger one (e.g. double
-in size) and copy the elements over. One issue, when implenting
+in size) and copy the elements over. One issue, when implementing
 circular queues, is being able to decide if our queue is full or
 empty. That is, is a queue like this: ::
 
+    0  1  2  3  4  5  6  7
    +--+--+--+--+--+--+--+--+
    |  |  |  |  |  |  |  |  |
    +--+--+--+--+--+--+--+--+
@@ -273,8 +277,8 @@ empty. That is, is a queue like this: ::
     e
 
 completely full, or empty? Several approaches exists: Using separate
-flags, reserving a slice-slot as sentinel, and more. One of the most
-elegant (and the one we will apply) is to use *free runing
+flags, reserving a slice-slot as sentinel, and so on. One of the most
+elegant (and the one we will apply) is to use *free running
 indexes*. This approach has the limitation of only working for slices
 whose size is a power of 2 (not for arbitrarily sized slices), but
 since we plan to double the size of our slice when it fills-up,
@@ -392,7 +396,7 @@ benchmarking code looks like this: ::
 For the elastic channels test ``benchSeq`` runs the producer and the
 consumer in sequence; the producer fills the elastic buffer and stops,
 then the consumer is started to drain it. Test ``benchCon`` runs the
-producer and the consumer concurently (real-world cases will be
+producer and the consumer concurrently (real-world cases will be
 somewhere in between). The the results on my computer: ::
 
   BenchmarkFixedNoBuf  5000000     425 ns/op
@@ -400,7 +404,7 @@ somewhere in between). The the results on my computer: ::
   BenchmarkSeq         1000000    1599 ns/op
   BenchmarkCon         1000000    1974 ns/op
 
-That is, our elastic channels seem to be approximatelly 4x slower than
+That is, our elastic channels seem to be approximately 4x slower than
 an unbuffered channel and about 7x - 9x slower than a buffered one. We
 can't do much to improve things (after all we allocate memory, we copy
 things over when we do so, unavoidably, we will run slower than the
@@ -422,19 +426,20 @@ of our program's execution time:
 .. figure:: images/elchan-pprof_cQT.png
    :alt: CPU profiler graph, cQT operations.
 
-(Right-click, "Open image in new tab" for a bigger picture).
+(Or you can see `the complete CPU profiler graph
+<images/elchan-pprof.png>`_ of our benchmark run)
 
 We know that, in general, "select" is a costly operation compared to
 plain channel sends or receives, and our goroutine does a lot of them
 (so it will certainly be slower than a benchmark that does no selects
-whatsoever). Can we do something to recude the number of selects in
-our goroutine?  Turns out, we can. Once we receive something from the
-input channel and enqueue it, we can, instead of going back to the
-select statement, receive again from the input channel, and again, and
-again, until we block. The same for the output direction: Once we
-write something to ``outc`` we can immediately try to write once more,
-and once more, until we block. The ``elasticRun`` function now
-becomes: ::
+whatsoever). Can we do something to reduce the number of selects in
+our goroutine?  Turns out, we can. We can modify our code so that,
+once we receive something from the input channel and enqueue it, we
+can, instead of going back to the select statement, receive again from
+the input channel, and again, and again, until we block. The same for
+the output direction: Once we write something to ``outc`` we can
+immediately try to write once more, and once more, until we block. The
+``elasticRun`` function now becomes: ::
 
   const maxReceive = 1024
 
@@ -510,7 +515,7 @@ faster.
 
 What is interesting is that if we increase the number of threads used
 by the runtime to 4 (GOMAXPROCS=4, remember we have 1 consumer, 1
-producer, and the elasic goroutine in-between) things get much better
+producer, and the elastic goroutine in-between) things get much better
 still (on my notebook computer which has 2 CPU cores)
 ::
 
