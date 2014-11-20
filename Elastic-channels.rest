@@ -410,7 +410,8 @@ the excellent `Go CPU Profiler (pprof)
 like this (focused on the ``elasticRun`` function and its callees, and
 trimmed a bit around the edges to better fit our picture):
 
-.. image:: images/elchan-pprof_elasticRun1.png
+.. figure:: images/elchan-pprof_elasticRun1.png
+   :alt: CPU profiler graph, elasticRun1.
 
 It's clear that our program spends about half of its time in
 ``selectgo`` (obviously the runtime's select-statement
@@ -418,7 +419,8 @@ implementation). If we instead focus on the queue operations (pop,
 push, resize, etc.) we see that they take a relatively modest portion
 of our program's execution time:
 
-.. image:: images/elchan-pprof_cQT.png
+.. figure:: images/elchan-pprof_cQT.png
+   :alt: CPU profiler graph, cQT operations.
 
 We know that, in general, "select" is a costly operation compared to
 plain channel sends or receives, and our goroutine does a lot of them
