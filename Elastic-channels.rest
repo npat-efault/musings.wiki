@@ -422,9 +422,7 @@ of our program's execution time:
 .. figure:: images/elchan-pprof_cQT.png
    :alt: CPU profiler graph, cQT operations.
 
-(Right-click, "open image in new tab" for a bigger picture, or you can
-see the `complete CPU profiler graph <images/elchan-pprof.svg>`_ of our
-program).
+(Right-click, "open image in new tab" for a bigger picture).
 
 We know that, in general, "select" is a costly operation compared to
 plain channel sends or receives, and our goroutine does a lot of them
