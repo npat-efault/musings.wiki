@@ -1,5 +1,5 @@
 
-Go(lang) has no support for generics. This introduces a dilema when
+Go(lang) has no support for generics. This introduces a dilemma when
 you want to code container data structures, since there is no way to
 declare something like, for example, ``Tree<T>`` and have a
 type-parametric tree implementation. To get around this problem there
@@ -8,7 +8,7 @@ are three possible practical solutions (that I can think-of):
 1. If the implementation of the data structure is trivial, you can
 open-code it.
 
-2. You can copy-paste the implementation and replace every occurence
+2. You can copy-paste the implementation and replace every occurrence
 of the type (along with the operations on it) with the one you want. A
 more elaborate version of this is to have the copying and replacement
 performed mechanically by some custom code-generation method or
@@ -46,18 +46,18 @@ tree, AVL tree, whatever) that provides an API like this: ::
   // the tree (i.e. tree elements must be comparable to each other). 
   type Interface interface {
       // The Less method returns true if the receiver is less 
-      // than the argument, fasle otherwise.
+      // than the argument, false otherwise.
       Less(Interface) bool
 
       // The Equal method returns true if the receiver is equal
-      // to the argument, fasle otherwise.
+      // to the argument, false otherwise.
       Equal(Interface) bool
   }
 
   // Creates and returns a new tree.
   func New() *Tree
 
-  // Insert iserts v to the tree. Returns false if v is already in 
+  // Insert adds v to the tree. Returns false if v is already in 
   // the tree (insertion failed)
   func (t *Tree) Insert(v Interface) bool
   
@@ -65,7 +65,7 @@ tree, AVL tree, whatever) that provides an API like this: ::
   // false if there is no v in the tree.
   func (t *Tree) Remove(v Interface) bool
 
-  // Lookup searchs the tree for a node with value equal to s 
+  // Lookup searches the tree for a node with value equal to s 
   // and returns that node's value. Returns ok == false if no 
   // such node is found (ok == true if it is).
   func (t *Tree) Lookup(s Interface) (v Interface, ok bool)
@@ -115,10 +115,10 @@ won't stop you. We seem to have defeated the protections offered by
 the static type-system of the language, which is bad.
 
 The thing is, you can easily restore (much of) the sanity, world
-order, and the cosy feeling of static type safety, with... a little
+order, and the cozy feeling of static type safety, with... a little
 extra code, all in one place. When you define your things-tree (or
 your persons-tree, or whatever) you can go the extra mile and *wrap
-the generic tree methods in type-speific ones*, like this: ::
+the generic tree methods in type-specific ones*, like this: ::
 
   type ThingsTree struct {
       tr *tree.Tree
@@ -161,10 +161,10 @@ conceivably do ``thingsTree.tr.Insert()`` (instead of
 ``thingsTree.Insert()``) and mess things up. Again, the more complex
 and large your code-base gets, the more you need the protection.
 
-It's *not* an ideal solution (especially seen with the eyes of
-a language theorist), but, practically, it's a *pretty decent
-comporimise*. It's up to you to decide if you need the extra
-protection (at the cost of extra verbosity, complexity, effort)
-according to the needs of your project.
+It's *not* an ideal solution (especially seen with the eyes of a
+language theorist), but, practically, it's a *pretty decent
+compromise*. It's up to you to decide if you need the extra protection
+(at the cost of extra verbosity, complexity, effort) according to the
+needs of your project.
 
 After all, life is a set of compromises.
