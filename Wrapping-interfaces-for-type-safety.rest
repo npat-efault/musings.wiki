@@ -1,12 +1,12 @@
 
 Go(lang) has no support for generics. This introduces a dilemma when
-you want to code container data structures, since there is no way to
-declare something like, for example, ``Tree<T>`` and have a
-type-parametric tree implementation. To get around this problem there
-are three possible practical solutions (that I can think-of):
+you want to code container data structures since there is no way to
+define something like ``Tree<T>`` and have a type-parametric tree
+implementation. To get around this problem there are three possible
+practical solutions (that I can think-of):
 
-1. If the implementation of the data structure is trivial, you can
-open-code it.
+1. If the implementation of the data structure is short and trivial,
+you can open-code it.
 
 2. You can copy-paste the implementation and replace every occurrence
 of the type (along with the operations on it) with the one you want. A
@@ -14,24 +14,23 @@ more elaborate version of this is to have the copying and replacement
 performed mechanically by some custom code-generation method or
 templating scheme.
 
-3. You can implement the data structure to operate on any type that
+3. You can implement the data structure to support any type that
 satisfies a specific interface. This interface could be just
-``interface{}`` (i.e. any type at all), if you don't need the type to
+``interface{}`` (i.e. any type at all) if you don't need the type to
 support any operations, or an interface that includes the operations
-you want your type to support.
+you want the type to support.
 
-We will talk about this third approach here. 
-
-Two are the main drawbacks of this approach:
+We will talk about this third approach here. Two are its main
+drawbacks:
 
 (a) It introduces boxing and unboxing overheads. These overheads are
 *not* more than what you'd get from *any* dynamic, garbage collected,
 language, or from any language (dynamic or statically typed) that only
-supports boxed types. It is the fact that Go(lang) supports, and makes
-frequent use of, "plain", unboxed types that makes you see the
+supports boxed types. It's the fact that Go(lang) supports, and makes
+frequent use of, "plain", unboxed types that makes some see the
 difference as dramatic. Anyway, these overheads may of may-not be
-important depending on the specific application (they tend, though, to
-get overemphasized).
+important (or acceptable) depending on the specific application (they
+tend, though, to get overemphasized).
 
 (b) It makes you surrender some of the language's static-type
 safety. This is the issue we will focus on for the rest of this
@@ -70,9 +69,9 @@ tree, AVL tree, whatever) that provides an API like this: ::
   // such node is found (ok == true if it is).
   func (t *Tree) Lookup(s Interface) (v Interface, ok bool)
 
-Don't fret too much about the API, it's just for demonstrative
-purposes. Assume you want to put to the tree pointers to values of
-this type: ::
+Don't fret too much over the specific API as it's just
+demonstrative. Assume you want to put to the tree pointers to values
+of this type: ::
 
   type Thing struct {
       Id int
@@ -162,7 +161,7 @@ conceivably do ``thingsTree.tr.Insert()`` (instead of
 and large your code-base gets, the more you need the protection.
 
 It's *not* an ideal solution (especially seen with the eyes of a
-language theorist), but, practically, it's a *pretty decent
+language purist), but, practically, it's a *pretty decent
 compromise*. It's up to you to decide if you need the extra protection
 (at the cost of extra verbosity, complexity, effort) according to the
 needs of your project.
