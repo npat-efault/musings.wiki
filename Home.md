@@ -2,3 +2,4 @@
 2. [[Elastic channels]]
 3. [[Evaluation of select cases]]
 4. [[Wrapping interfaces for type safety]]
+5. [[CRC stuff]]
