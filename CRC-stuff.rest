@@ -1,4 +1,5 @@
 
+https://groups.google.com/d/topic/golang-nuts/6HAJOaJOT9c/discussion
 ::
 
   Date: Wed, 12 Nov 2014 02:04:03 -0800 (PST)
@@ -6,8 +7,6 @@
   To: golang-nuts@googlegroups.com
   Subject: Re: CRC32 implementation.
   
-  https://groups.google.com/d/topic/golang-nuts/6HAJOaJOT9c/discussion
-
 Maybe this goes a bit off-topic, but anyway...
 
 In CRC calculations (regardless of bit-length), apart from the
