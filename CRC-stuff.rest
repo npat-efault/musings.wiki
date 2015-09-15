@@ -5,6 +5,8 @@
   From: Nick Patavalis <nick.pa...@gmail.com>
   To: golang-nuts@googlegroups.com
   Subject: Re: CRC32 implementation.
+  
+  https://groups.google.com/d/topic/golang-nuts/6HAJOaJOT9c/discussion
 
 Maybe this goes a bit off-topic, but anyway...
 
